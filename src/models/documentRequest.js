@@ -1,25 +1,25 @@
-import mongoose from "mongoose" 
+import mongoose from "mongoose"
 
 
 
-const requestSchema = new mongoose.Schema({ 
+const requestSchema = new mongoose.Schema({
   docType: {
     type: String,
     required: true,
-  }, 
+  },
 
   status: {
-    type:String,
+    type: String,
     enum: ["for validation", "open", "processing", "closed"],
     default: "for validation"
-  }, 
+  },
 
   processedBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Staff",
-  },  
+  },
 
-  requestBy: { 
+  requestBy: {
     type: mongoose.Schema.Types.ObjectId,
     ref: "Citizen",
     required: true,
@@ -31,11 +31,14 @@ const requestSchema = new mongoose.Schema({
   },
 
   receipt: {
-    type: "String", 
-    required: true, 
-  }, 
+    type: "String",
+    required: true,
+  },
 
-}); 
+  rejectionReason: String,
+
+
+});
 
 const DocRequest = mongoose.model("DocRequest", requestSchema);
 
