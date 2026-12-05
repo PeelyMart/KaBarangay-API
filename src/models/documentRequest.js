@@ -3,6 +3,12 @@ import mongoose from "mongoose"
 
 
 const requestSchema = new mongoose.Schema({
+  uuid: {
+    type: String,
+    required: true,
+    unique: true,
+  },
+
   docType: {
     type: String,
     required: true,
@@ -37,8 +43,7 @@ const requestSchema = new mongoose.Schema({
 
   rejectionReason: String,
 
-
-});
+}, { timestamps: true });
 
 const DocRequest = mongoose.model("DocRequest", requestSchema);
 
