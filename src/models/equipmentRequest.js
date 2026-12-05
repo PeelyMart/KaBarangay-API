@@ -13,6 +13,29 @@ const requestSchema = new mongoose.Schema(
       required: true,
     },
 
+    quantity: {
+      type: Number,
+    },
+
+    purpose: {
+      type: String,
+      required: true,
+    },
+
+    bookingDate: {
+      type: String,
+      required: true,
+    },
+
+    bookingTime: {
+      type: String,
+      required: true,
+    },
+
+    contactNumber: {
+      type: String,
+    },
+
     requestBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: "Citizen",

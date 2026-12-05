@@ -374,7 +374,8 @@ POST /api/document-requests
 2. Citizen exists (`404` otherwise)
 3. Citizen `isVerified === true` (`403` otherwise — unverified citizens cannot file requests)
 4. `docType` present (`400` otherwise)
-5. Receipt image attached (`400` otherwise)
+5. `receiptNumber` present (`400` otherwise)
+6. Receipt image attached (`400` otherwise)
 
 ### Request format
 
@@ -383,6 +384,7 @@ POST /api/document-requests
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `docType` | string (form field) | ✅ | Type of document requested (e.g. `Barangay Clearance`) |
+| `receiptNumber` | string (form field) | ✅ | Receipt number string from the citizen's payment receipt |
 | `sendTo` | string (form field) | ❌ | Email to send the document to. **Defaults to the citizen's registered email** if omitted |
 | `receipt` | file (binary) | ✅ | Raw receipt image. Field name must be `receipt`. Accepted: `image/jpeg`, `image/png`, `image/webp`. Max size **5 MB** |
 
@@ -392,27 +394,23 @@ POST /api/document-requests
 curl -X POST http://localhost:3000/api/document-requests \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..." \
   -F "docType=Barangay Clearance" \
+  -F "receiptNumber=RCP-2026-0001" \
   -F "receipt=@/path/to/receipt.jpg"
 ```
 
 ### Responses
 
-**`201 Created`** — request filed and receipt uploaded.
+**`201 Created`** — request filed and receipt uploaded. The response returns a focused **creation view**: the tracking UUID, current status, receipt URL, and creation time.
 
 ```json
 {
   "success": true,
   "message": "Document request created",
   "data": {
-    "_id": "60d5ec49f1b2c8112c8e4568",
     "uuid": "3f8a9c2e-7b1d-4e6f-a5c8-9d2b7e4f1a3c",
-    "docType": "Barangay Clearance",
     "status": "for validation",
-    "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
-    "sendTo": "juan@example.com",
     "receipt": "/images/<uuid>.jpg",
-    "processedBy": null,
-    "rejectionReason": null
+    "createdAt": "2026-12-05T08:00:00.000Z"
   }
 }
 ```
@@ -435,7 +433,7 @@ curl -X POST http://localhost:3000/api/document-requests \
 { "success": false, "message": "Citizen not found" }
 ```
 
-**`400 Bad Request`** — missing `docType`, or missing receipt image.
+**`400 Bad Request`** — missing `docType`, missing `receiptNumber`, or missing receipt image.
 
 ```json
 { "success": false, "message": "Receipt image is required" }
@@ -630,6 +628,7 @@ The object in `data` for document request routes (shape defined in `src/models/d
 | `_id` | string | MongoDB ObjectId |
 | `uuid` | string | **Tracking number** — generated with `crypto.randomUUID()` as the last step before saving |
 | `docType` | string | Requested document type |
+| `receiptNumber` | string | Receipt number string supplied by the citizen at filing |
 | `status` | string | `for validation` (default) → `open` → `processing` → `closed` |
 | `requestBy` | string | ObjectId ref → Citizen (taken from the JWT, not the body) |
 | `sendTo` | string | Delivery email — body value or the citizen's registered email |
@@ -658,13 +657,20 @@ POST /api/equipment-requests
 2. Citizen exists (`404`)
 3. Citizen account must be **active** (`isActive: true`, `403`)
 4. Citizen must be **verified** (`isVerified: true`, `403`)
-5. `nameOfEquipment` must be present (`400`)
+5. `nameOfEquipment`, `purpose`, `bookingDate`, `bookingTime` must be present (`400`)
+6. `bookingDate` must parse as a valid date (`400`) — documented format **`YYYY-MM-DD`**
+7. `bookingTime` must match 24-hour **`HH:mm`** (`400`)
 
 ### Request body
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `nameOfEquipment` | string | ✅ | Name of the equipment to borrow |
+| `quantity` | number | ❌ (nullable) | How many units are being requested |
+| `purpose` | string | ✅ | What the equipment will be used for |
+| `bookingDate` | string | ✅ | Desired date, format **`YYYY-MM-DD`** (e.g. `2026-12-20`) |
+| `bookingTime` | string | ✅ | Desired time, 24-hour **`HH:mm`** (e.g. `14:00`) |
+| `contactNumber` | string | ❌ (nullable) | Contact number for coordination |
 
 ### Example request
 
@@ -672,7 +678,14 @@ POST /api/equipment-requests
 curl -X POST http://localhost:3000/api/equipment-requests \
   -H "Content-Type: application/json" \
   -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..." \
-  -d '{ "nameOfEquipment": "Projector" }'
+  -d '{
+    "nameOfEquipment": "Projector",
+    "quantity": 2,
+    "purpose": "Barangay assembly presentation",
+    "bookingDate": "2026-12-20",
+    "bookingTime": "14:00",
+    "contactNumber": "09171234567"
+  }'
 ```
 
 ### Responses
@@ -686,6 +699,11 @@ curl -X POST http://localhost:3000/api/equipment-requests \
   "data": {
     "uuid": "4c9e8d7a-1b2c-3d4e-5f6a-7b8c9d0e1f2a",
     "nameOfEquipment": "Projector",
+    "quantity": 2,
+    "purpose": "Barangay assembly presentation",
+    "bookingDate": "2026-12-20",
+    "bookingTime": "14:00",
+    "contactNumber": "09171234567",
     "status": "requesting",
     "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
     "createdAt": "..."
@@ -711,10 +729,18 @@ curl -X POST http://localhost:3000/api/equipment-requests \
 { "success": false, "message": "Citizen not found" }
 ```
 
-**`400 Bad Request`** — missing `nameOfEquipment`.
+**`400 Bad Request`** — missing/invalid required fields.
 
 ```json
-{ "success": false, "message": "nameOfEquipment is required" }
+{ "success": false, "message": "purpose is required" }
+```
+
+```json
+{ "success": false, "message": "bookingDate is required in a valid date format (YYYY-MM-DD)" }
+```
+
+```json
+{ "success": false, "message": "bookingTime is required in 24-hour HH:mm format" }
 ```
 
 ### Notes for client developers
@@ -1081,6 +1107,11 @@ DELETE /api/complaints/:id
 | `_id` | string | ObjectId |
 | `uuid` | string | **Tracking number** — generated with `crypto.randomUUID()` |
 | `nameOfEquipment` | string | |
+| `quantity` | number / null | Units requested — nullable |
+| `purpose` | string | Stated use for the equipment |
+| `bookingDate` | string | Requested date, `YYYY-MM-DD` |
+| `bookingTime` | string | Requested time, 24-hour `HH:mm` |
+| `contactNumber` | string / null | Coordination contact — nullable |
 | `status` | string | `requesting` (default) → `borrowing` → `returned` → `rejected` |
 | `returnedDate` | date / null | **Automatically set** when status → `returned` |
 | `requestBy` | string | ObjectId ref → Citizen |

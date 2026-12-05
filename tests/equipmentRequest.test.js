@@ -101,13 +101,93 @@ describe("Equipment Request Routes", () => {
       const res = await request(app)
         .post("/api/equipment-requests")
         .set("Authorization", `Bearer ${validToken}`)
-        .send({ nameOfEquipment: "Projector" });
+        .send({
+          nameOfEquipment: "Projector",
+          quantity: 2,
+          purpose: "Barangay assembly presentation",
+          bookingDate: "2026-12-20",
+          bookingTime: "14:00",
+          contactNumber: "09171234567",
+        });
 
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.uuid).toBeDefined();
       expect(res.body.data.nameOfEquipment).toBe("Projector");
+      expect(res.body.data.quantity).toBe(2);
+      expect(res.body.data.purpose).toBe("Barangay assembly presentation");
+      expect(res.body.data.bookingDate).toBe("2026-12-20");
+      expect(res.body.data.bookingTime).toBe("14:00");
+      expect(res.body.data.contactNumber).toBe("09171234567");
       expect(res.body.data.status).toBe("requesting");
+    });
+
+    it("should create equipment request with nullable fields omitted", async () => {
+      mockCitizen.findById.mockResolvedValue(activeCitizen);
+
+      const res = await request(app)
+        .post("/api/equipment-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .send({
+          nameOfEquipment: "Sound System",
+          purpose: "Town fiesta",
+          bookingDate: "2026-12-25",
+          bookingTime: "18:30",
+        });
+
+      expect(res.statusCode).toBe(201);
+      expect(res.body.data.quantity).toBeUndefined();
+      expect(res.body.data.contactNumber).toBeUndefined();
+    });
+
+    it("should return 400 when purpose is missing", async () => {
+      mockCitizen.findById.mockResolvedValue(activeCitizen);
+
+      const res = await request(app)
+        .post("/api/equipment-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .send({
+          nameOfEquipment: "Projector",
+          bookingDate: "2026-12-20",
+          bookingTime: "14:00",
+        });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toContain("purpose");
+    });
+
+    it("should return 400 when bookingDate format is invalid", async () => {
+      mockCitizen.findById.mockResolvedValue(activeCitizen);
+
+      const res = await request(app)
+        .post("/api/equipment-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .send({
+          nameOfEquipment: "Projector",
+          purpose: "Assembly",
+          bookingDate: "not-a-date",
+          bookingTime: "14:00",
+        });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toContain("bookingDate");
+    });
+
+    it("should return 400 when bookingTime format is invalid", async () => {
+      mockCitizen.findById.mockResolvedValue(activeCitizen);
+
+      const res = await request(app)
+        .post("/api/equipment-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .send({
+          nameOfEquipment: "Projector",
+          purpose: "Assembly",
+          bookingDate: "2026-12-20",
+          bookingTime: "2pm",
+        });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toContain("bookingTime");
     });
   });
 
