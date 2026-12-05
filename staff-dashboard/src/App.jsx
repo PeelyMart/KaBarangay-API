@@ -4,6 +4,7 @@ import RequireAuth from './components/RequireAuth'
 import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import HomePage from './pages/HomePage'
+import AnnouncementsPage from './pages/AnnouncementsPage'
 
 export default function App() {
   return (
@@ -17,6 +18,14 @@ export default function App() {
             element={
               <RequireAuth>
                 <HomePage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/announcements"
+            element={
+              <RequireAuth>
+                <AnnouncementsPage />
               </RequireAuth>
             }
           />

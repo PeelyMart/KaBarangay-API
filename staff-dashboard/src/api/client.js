@@ -29,3 +29,13 @@ export const staffAuthApi = {
   login: (payload) =>
     request(`${STAFF_BASE}/auth/login`, { method: 'POST', body: payload }),
 }
+
+export const announcementsApi = {
+  list: (token) => request(`${STAFF_BASE}/announcements`, { token }),
+  create: (payload, token) =>
+    request(`${STAFF_BASE}/announcements`, { method: 'POST', body: payload, token }),
+  update: (id, payload, token) =>
+    request(`${STAFF_BASE}/announcements/${id}`, { method: 'PATCH', body: payload, token }),
+  remove: (id, token) =>
+    request(`${STAFF_BASE}/announcements/${id}`, { method: 'DELETE', token }),
+}
