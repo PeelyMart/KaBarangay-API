@@ -28,6 +28,10 @@ Each route is documented with what it does, the authentication it needs, how to 
 16. [List Complaints — `GET /api/complaints`](#16-list-complaints)
 17. [Update Complaint — `PATCH /api/complaints/:id`](#17-update-complaint)
 18. [Delete Complaint — `DELETE /api/complaints/:id`](#18-delete-complaint)
+19. [Create Announcement — `POST /api/c3RhZmY/announcements`](#19-create-announcement) *(staff only)*
+20. [List Announcements — `GET /api/c3RhZmY/announcements`](#20-list-announcements) *(public)*
+21. [Update Announcement — `PATCH /api/c3RhZmY/announcements/:id`](#21-update-announcement) *(staff only)*
+22. [Delete Announcement — `DELETE /api/c3RhZmY/announcements/:id`](#22-delete-announcement) *(staff only)*
 
 ---
 
@@ -1081,6 +1085,180 @@ DELETE /api/complaints/:id
 
 ---
 
+## 19. Create Announcement *(staff only)*
+
+```
+POST /api/c3RhZmY/announcements
+```
+
+**What it does:** Publishes a barangay announcement. **Staff only** — enforced by a staff JWT (`authenticateStaff` middleware), which validates the token *and* confirms the referenced Staff account exists and is active.
+
+**Auth required:** ✅ **Staff JWT Bearer** — a citizen token will be rejected (citizen IDs don't resolve to a Staff record).
+
+**Code path:** `src/app.js` → `src/routes/announcementRoutes.js` → `src/controllers/announcementController.js` → `src/services/announcementService.js` → `src/models/Announcement.js`
+
+> **Route note:** write operations live under the base64-obfuscated prefix `/api/c3RhZmY/announcements` (`c3RhZmY` = base64 of `staff`, padding `=` stripped since it decodes identically) to keep staff endpoints out of casual sight. This is **obfuscation, not security** — the actual gate is the staff JWT. Numbers and mixed case are fine in URL path segments.
+
+### Request body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `title` | string | ✅ | Announcement headline |
+| `body` | string | ❌ | Full announcement text |
+
+### Example request
+
+```bash
+curl -X POST http://localhost:3000/api/c3RhZmY/announcements \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <staff-jwt>" \
+  -d '{
+    "title": "Road Closure",
+    "body": "Main street will be closed on Saturday for repairs."
+  }'
+```
+
+### Responses
+
+**`201 Created`**
+
+```json
+{
+  "success": true,
+  "message": "Announcement created",
+  "data": {
+    "_id": "60d5ec49f1b2c8112c8e4571",
+    "uuid": "b3d9f2a1-4c5e-6f70-8a9b-0c1d2e3f4a5b",
+    "title": "Road Closure",
+    "body": "Main street will be closed on Saturday for repairs.",
+    "postedBy": "60d5ec49f1b2c8112c8e4599"
+  }
+}
+```
+
+**`401 Unauthorized`** — no Bearer header.
+
+```json
+{ "success": false, "message": "Staff token missing" }
+```
+
+**`403 Forbidden`** — token invalid/expired, or the ID resolves to no active Staff account.
+
+```json
+{ "success": false, "message": "Unauthorized staff" }
+```
+
+**`400 Bad Request`** — missing `title`.
+
+```json
+{ "success": false, "message": "title is required" }
+```
+
+---
+
+## 20. List Announcements *(public)*
+
+```
+GET /api/c3RhZmY/announcements
+```
+
+**What it does:** Returns all announcements, newest first. **No authentication** — staff + citizens + anyone can read.
+
+**Auth required:** ❌ None
+
+### Example request
+
+```bash
+curl http://localhost:3000/api/c3RhZmY/announcements
+```
+
+### Responses
+
+**`200 OK`**
+
+```json
+{
+  "success": true,
+  "message": "Announcements fetched",
+  "data": [
+    {
+      "_id": "60d5ec49f1b2c8112c8e4571",
+      "uuid": "b3d9f2a1-4c5e-6f70-8a9b-0c1d2e3f4a5b",
+      "title": "Road Closure",
+      "body": "Main street will be closed on Saturday for repairs.",
+      "postedBy": "60d5ec49f1b2c8112c8e4599"
+    }
+  ]
+}
+```
+
+---
+
+## 21. Update Announcement *(staff only)*
+
+```
+PATCH /api/c3RhZmY/announcements/:id
+```
+
+**What it does:** Simple partial edit — send only the fields that change (`title` and/or `body`).
+
+**Auth required:** ✅ **Staff JWT Bearer**
+
+### Example request
+
+```bash
+curl -X PATCH http://localhost:3000/api/c3RhZmY/announcements/60d5ec49f1b2c8112c8e4571 \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer <staff-jwt>" \
+  -d '{ "body": "Closure extended through Sunday." }'
+```
+
+### Responses
+
+**`200 OK`** — full updated announcement.
+
+**`401 Unauthorized`** — no Bearer header.
+
+**`403 Forbidden`** — invalid token or not an active staff account.
+
+**`404 Not Found`**
+
+```json
+{ "success": false, "message": "Announcement not found" }
+```
+
+---
+
+## 22. Delete Announcement *(staff only)*
+
+```
+DELETE /api/c3RhZmY/announcements/:id
+```
+
+**What it does:** Hard delete of an announcement.
+
+**Auth required:** ✅ **Staff JWT Bearer**
+
+### Responses
+
+**`200 OK`**
+
+```json
+{ "success": true, "message": "Announcement deleted" }
+```
+
+**`401 Unauthorized`** — no Bearer header.
+
+**`403 Forbidden`** — invalid token or not an active staff account.
+
+**`404 Not Found`**
+
+```json
+{ "success": false, "message": "Announcement not found" }
+```
+
+---
+
 ## Appendix D — Complaint model reference
 
 The object in `data` for complaint routes (shape defined in `src/models/complaint.js`):
@@ -1096,3 +1274,18 @@ The object in `data` for complaint routes (shape defined in `src/models/complain
 | `processedBy` | string / null | ObjectId ref → Staff, set when a staff member claims the complaint |
 | `email` | string | Citizen's registered email, set server-side at creation |
 | `createdAt` / `updatedAt` | date | Managed by Mongoose timestamps |
+
+---
+
+## Appendix E — Announcement model reference
+
+The object in `data` for announcement routes (shape defined in `src/models/Announcement.js`):
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | string | MongoDB ObjectId |
+| `uuid` | string | Tracking number — generated with `crypto.randomUUID()` |
+| `title` | string | Announcement headline (required) |
+| `body` | string | Full announcement text |
+| `postedBy` | string | ObjectId ref → Staff, set from the staff JWT at creation |
+| `createdAt` / `updatedAt` | date | Managed by Mongoose timestamps (replaced the old `dateCreated` field) |
