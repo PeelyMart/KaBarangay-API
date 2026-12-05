@@ -18,8 +18,22 @@ const sendError = (res, error) => {
 
 const create = async (req, res) => {
   try {
-    const { nameOfEquipment } = req.body;
-    const equipRequest = await createRequest(req.citizenId, { nameOfEquipment });
+    const {
+      nameOfEquipment,
+      quantity,
+      purpose,
+      bookingDate,
+      bookingTime,
+      contactNumber,
+    } = req.body;
+    const equipRequest = await createRequest(req.citizenId, {
+      nameOfEquipment,
+      quantity,
+      purpose,
+      bookingDate,
+      bookingTime,
+      contactNumber,
+    });
     return sendSuccess(res, 201, "Equipment request created", equipRequest);
   } catch (error) {
     return sendError(res, error);

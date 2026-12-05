@@ -37,7 +37,7 @@ const resolveReceiptUri = async (file, receipt) => {
   fail("Receipt image is required", 400);
 };
 
-const createRequest = async (citizenId, { docType, sendTo, receipt, file }) => {
+const createRequest = async (citizenId, { docType, receiptNumber, sendTo, receipt, file }) => {
   const citizen = await findCitizenById(citizenId);
   assertCitizenVerified(citizen);
 
@@ -45,11 +45,16 @@ const createRequest = async (citizenId, { docType, sendTo, receipt, file }) => {
     fail("docType is required", 400);
   }
 
+  if (!receiptNumber || !receiptNumber.trim()) {
+    fail("receiptNumber is required", 400);
+  }
+
   const receiptUri = await resolveReceiptUri(file, receipt);
 
   const docRequest = new DocRequest({
     uuid: randomUUID(),
     docType,
+    receiptNumber,
     requestBy: citizenId,
     sendTo: resolveSendTo(citizen, sendTo),
     receipt: receiptUri,
@@ -58,6 +63,15 @@ const createRequest = async (citizenId, { docType, sendTo, receipt, file }) => {
   await docRequest.save();
 
   return docRequest;
+};
+
+const buildCreationView = (docRequest) => {
+  return {
+    uuid: docRequest.uuid,
+    status: docRequest.status,
+    receipt: docRequest.receipt,
+    createdAt: docRequest.createdAt,
+  };
 };
 
 const listRequests = async (citizenId) => {
@@ -101,4 +115,4 @@ const deleteRequest = async (requestId) => {
   return docRequest;
 };
 
-export { createRequest, listRequests, listRequestsByCitizenId, updateRequest, deleteRequest };
+export { createRequest, buildCreationView, listRequests, listRequestsByCitizenId, updateRequest, deleteRequest };

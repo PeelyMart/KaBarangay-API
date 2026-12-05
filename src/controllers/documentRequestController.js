@@ -1,5 +1,6 @@
 import {
   createRequest,
+  buildCreationView,
   listRequests,
   listRequestsByCitizenId,
   updateRequest,
@@ -18,14 +19,20 @@ const sendError = (res, error) => {
 
 const create = async (req, res) => {
   try {
-    const { docType, sendTo, receipt } = req.body;
+    const { docType, receiptNumber, sendTo, receipt } = req.body;
     const docRequest = await createRequest(req.citizenId, {
       docType,
+      receiptNumber,
       sendTo,
       receipt,
       file: req.file,
     });
-    return sendSuccess(res, 201, "Document request created", docRequest);
+    return sendSuccess(
+      res,
+      201,
+      "Document request created",
+      buildCreationView(docRequest)
+    );
   } catch (error) {
     return sendError(res, error);
   }

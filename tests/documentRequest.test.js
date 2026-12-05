@@ -10,6 +10,8 @@ jest.unstable_mockModule("../src/models/citizen.js", () => {
 
 jest.unstable_mockModule("../src/models/documentRequest.js", () => {
   const MockDocRequest = jest.fn().mockImplementation((data) => ({
+    status: "for validation",
+    createdAt: new Date("2026-12-05T08:00:00Z"),
     ...data,
     _id: "60d5ec49f1b2c8112c8e4568",
     save: jest.fn().mockResolvedValue(true),
@@ -75,6 +77,7 @@ describe("Document Request Routes", () => {
         .post("/api/document-requests")
         .set("Authorization", `Bearer ${validToken}`)
         .field("docType", "Barangay Clearance")
+        .field("receiptNumber", "RCP-2026-0001")
         .attach("receipt", Buffer.from("fake-image"), {
           filename: "receipt.jpg",
           contentType: "image/jpeg",
@@ -83,9 +86,29 @@ describe("Document Request Routes", () => {
       expect(res.statusCode).toBe(201);
       expect(res.body.success).toBe(true);
       expect(res.body.data.uuid).toBeDefined();
-      expect(res.body.data.docType).toBe("Barangay Clearance");
-      expect(res.body.data.sendTo).toBe("citizen@example.com");
+      expect(res.body.data.status).toBe("for validation");
       expect(res.body.data.receipt).toBe("/images/test-receipt.jpg");
+      expect(res.body.data.createdAt).toBeDefined();
+    });
+
+    it("should return 400 when receiptNumber is missing", async () => {
+      mockCitizen.findById.mockResolvedValue({
+        _id: "60d5ec49f1b2c8112c8e4567",
+        isVerified: true,
+        email: "citizen@example.com",
+      });
+
+      const res = await request(app)
+        .post("/api/document-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .field("docType", "Barangay Clearance")
+        .attach("receipt", Buffer.from("fake-image"), {
+          filename: "receipt.jpg",
+          contentType: "image/jpeg",
+        });
+
+      expect(res.statusCode).toBe(400);
+      expect(res.body.message).toContain("receiptNumber");
     });
   });
 

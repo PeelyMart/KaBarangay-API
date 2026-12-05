@@ -28,7 +28,18 @@ const assertCitizenVerified = (citizen) => {
   }
 };
 
-const createRequest = async (citizenId, { nameOfEquipment }) => {
+const isValidDate = (value) => {
+  return !Number.isNaN(Date.parse(value));
+};
+
+const isValidTime = (value) => {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(value);
+};
+
+const createRequest = async (
+  citizenId,
+  { nameOfEquipment, quantity, purpose, bookingDate, bookingTime, contactNumber }
+) => {
   const citizen = await findCitizenById(citizenId);
   assertCitizenActive(citizen);
   assertCitizenVerified(citizen);
@@ -37,9 +48,26 @@ const createRequest = async (citizenId, { nameOfEquipment }) => {
     fail("nameOfEquipment is required", 400);
   }
 
+  if (!purpose || !purpose.trim()) {
+    fail("purpose is required", 400);
+  }
+
+  if (!bookingDate || !isValidDate(bookingDate)) {
+    fail("bookingDate is required in a valid date format (YYYY-MM-DD)", 400);
+  }
+
+  if (!bookingTime || !isValidTime(bookingTime)) {
+    fail("bookingTime is required in 24-hour HH:mm format", 400);
+  }
+
   const equipRequest = new EquipRequest({
     uuid: randomUUID(),
     nameOfEquipment,
+    quantity,
+    purpose,
+    bookingDate,
+    bookingTime,
+    contactNumber,
     requestBy: citizenId,
   });
 

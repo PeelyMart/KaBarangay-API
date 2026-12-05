@@ -14,6 +14,11 @@ const requestSchema = new mongoose.Schema({
     required: true,
   },
 
+  receiptNumber: {
+    type: String,
+    required: true,
+  },
+
   status: {
     type: String,
     enum: ["for validation", "open", "processing", "closed"],
