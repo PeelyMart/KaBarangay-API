@@ -11,6 +11,8 @@ import EquipmentRequestsPage from './pages/EquipmentRequestsPage'
 import EquipmentRequestDetailPage from './pages/EquipmentRequestDetailPage'
 import DocumentRequestsPage from './pages/DocumentRequestsPage'
 import DocumentRequestDetailPage from './pages/DocumentRequestDetailPage'
+import CitizensPage from './pages/CitizensPage'
+import CitizenDetailPage from './pages/CitizenDetailPage'
 
 export default function App() {
   return (
@@ -80,6 +82,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <DocumentRequestDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/citizens"
+            element={
+              <RequireAuth>
+                <CitizensPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/citizens/:id"
+            element={
+              <RequireAuth>
+                <CitizenDetailPage />
               </RequireAuth>
             }
           />

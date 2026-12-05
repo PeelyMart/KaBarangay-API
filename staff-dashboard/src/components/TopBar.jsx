@@ -33,6 +33,9 @@ export default function TopBar() {
           <Button color="inherit" onClick={() => navigate('/document-requests')}>
             Document Requests
           </Button>
+          <Button color="inherit" onClick={() => navigate('/citizens')}>
+            Citizens
+          </Button>
         </Box>
         <Typography variant="body2" sx={{ mr: 2 }}>
           {staff ? `${staff.firstName} ${staff.lastName}` : ''}

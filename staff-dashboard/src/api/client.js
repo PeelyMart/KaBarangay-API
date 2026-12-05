@@ -63,3 +63,10 @@ export const documentRequestsApi = {
   remove: (id, token) =>
     request(`${STAFF_BASE}/document-requests/${id}`, { method: 'DELETE', token }),
 }
+
+export const citizensApi = {
+  listAll: (token) => request(`${STAFF_BASE}/citizens`, { token }),
+  getOne: (id, token) => request(`${STAFF_BASE}/citizens/${id}`, { token }),
+  update: (id, payload, token) =>
+    request(`${STAFF_BASE}/citizens/${id}`, { method: 'PATCH', body: payload, token }),
+}
