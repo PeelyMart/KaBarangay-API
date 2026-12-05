@@ -1,39 +1,48 @@
-import mongoose from "mongoose"
+import mongoose from "mongoose";
 
-const complaintSchema = new mongoose.Schema({
-  complaintType: String,
+const complaintSchema = new mongoose.Schema(
+  {
+    uuid: {
+      type: String,
+      required: true,
+      unique: true,
+    },
 
-  description: String,
+    complaintType: {
+      type: String,
+      required: true,
+    },
 
-  requestBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Citizen",
+    description: {
+      type: String,
+      required: true,
+    },
+
+    requestBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Citizen",
+      required: true,
+    },
+
+    processedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Staff",
+    },
+
+    email: {
+      type: String,
+      required: true,
+    },
+
+    status: {
+      type: String,
+      enum: ["open", "processing", "processed", "closed"],
+      default: "open",
+    },
   },
+  { timestamps: true }
+);
 
-  processedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Staff",
-  },
-
-  email: {
-    type: String,
-    required: true,
-  },
-
-  status: {
-    type: String,
-    enum: ["open, processing, processed, closed"],
-    default: "open",
-  },
-});
-
-
-complaintSchema.index({
-  title: 'text',
-  description: 'text',
-});
-
-
-const Complaint = mongoose.model('Complaint', complaintSchema);
+const Complaint = mongoose.model("Complaint", complaintSchema);
 
 export default Complaint;

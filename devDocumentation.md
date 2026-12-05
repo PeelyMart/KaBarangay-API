@@ -24,6 +24,10 @@ Each route is documented with what it does, the authentication it needs, how to 
 12. [Delete Equipment Request — `DELETE /api/equipment-requests/:id`](#12-delete-equipment-request)
 13. [List a Citizen's Document Requests — `GET /api/document-requests/citizen/:citizenId`](#13-list-a-citizens-document-requests)
 14. [List a Citizen's Equipment Requests — `GET /api/equipment-requests/citizen/:citizenId`](#14-list-a-citizens-equipment-requests)
+15. [Create Complaint — `POST /api/complaints`](#15-create-complaint)
+16. [List Complaints — `GET /api/complaints`](#16-list-complaints)
+17. [Update Complaint — `PATCH /api/complaints/:id`](#17-update-complaint)
+18. [Delete Complaint — `DELETE /api/complaints/:id`](#18-delete-complaint)
 
 ---
 
@@ -831,6 +835,193 @@ curl http://localhost:3000/api/equipment-requests/citizen/68c6f1e2f8a9b0c1d2e3f4
 
 ---
 
+## 15. Create Complaint
+
+```
+POST /api/complaints
+```
+
+**What it does:** Files a complaint on behalf of the authenticated citizen. A **UUID tracking number** is generated for every successfully created complaint. The citizen's registered email is automatically stored as the contact `email` — clients do not send it.
+
+**Auth required:** ✅ **JWT Bearer** — and the citizen **must be verified** (`isVerified: true` on the Citizen). Unverified citizens are rejected with `403` before any validation of the body happens.
+
+**Code path:** `src/routes/complaintRoutes.js` → `src/controllers/complaintController.js` → `src/services/complaintService.js` → `src/models/complaint.js`
+
+### Server-side checks (in order)
+
+1. Bearer token present and valid (`401`/`403`)
+2. Citizen exists (`404`)
+3. Citizen **`isVerified === true`** (`403` otherwise)
+4. `complaintType` present (`400`)
+5. `description` present (`400`)
+
+### Request body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `complaintType` | string | ✅ | Category of the complaint (e.g. `Noise`, `Stray Animals`) |
+| `description` | string | ✅ | Full complaint narrative |
+
+### Example request
+
+```bash
+curl -X POST http://localhost:3000/api/complaints \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..." \
+  -d '{
+    "complaintType": "Noise",
+    "description": "Loud videoke every night past midnight at the corner house."
+  }'
+```
+
+### Responses
+
+**`201 Created`**
+
+```json
+{
+  "success": true,
+  "message": "Complaint created",
+  "data": {
+    "_id": "60d5ec49f1b2c8112c8e4570",
+    "uuid": "8a2b4c6d-0e1f-2a3b-4c5d-6e7f8a9b0c1d",
+    "complaintType": "Noise",
+    "description": "Loud videoke every night past midnight at the corner house.",
+    "status": "open",
+    "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
+    "processedBy": null,
+    "email": "juan@example.com"
+  }
+}
+```
+
+**`401 Unauthorized`** — missing/malformed Bearer header.
+
+```json
+{ "success": false, "message": "Access token missing or invalid" }
+```
+
+**`403 Forbidden`** — citizen not verified (verification flag on the Citizen record is `false`).
+
+```json
+{ "success": false, "message": "Citizen is not verified" }
+```
+
+**`404 Not Found`** — citizen ID in the token does not exist.
+
+```json
+{ "success": false, "message": "Citizen not found" }
+```
+
+**`400 Bad Request`** — missing `complaintType` or `description`.
+
+```json
+{ "success": false, "message": "complaintType is required" }
+```
+
+### Notes for client developers
+
+- Like document requests, **filing a complaint requires a verified account** — check `isVerified` from the login response before showing the complaint form, and route unverified users to the verification flow instead.
+- New complaints start with `status: "open"`.
+- The `uuid` is the tracking number — display it after filing.
+- `email` is set server-side from the citizen's registered email; anything the client sends for it is ignored.
+
+---
+
+## 16. List Complaints
+
+```
+GET /api/complaints
+```
+
+**What it does:** Returns all complaints filed by the authenticated citizen, as JSON.
+
+**Auth required:** ✅ **JWT Bearer**
+
+### Example request
+
+```bash
+curl http://localhost:3000/api/complaints \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
+```
+
+### Responses
+
+**`200 OK`** — `data` is an array of complaints (possibly empty `[]`), same shape as the `201` example above.
+
+**`401 Unauthorized`** — missing/malformed Bearer header.
+
+---
+
+## 17. Update Complaint
+
+```
+PATCH /api/complaints/:id
+```
+
+**What it does:** Partially updates a complaint — send only the fields that change. The intended staff operations are claiming a complaint (`processedBy`) and moving it through its status flow.
+
+**Auth required:** ⚠️ **None yet** — staff authentication is planned; treat this endpoint as internal until then.
+
+**Request format:** JSON
+
+### Updatable fields (partial — send only what changes)
+
+| Field | Type | Description |
+|---|---|---|
+| `status` | string | One of: `open`, `processing`, `processed`, `closed` |
+| `processedBy` | string | ObjectId of the **Staff** member claiming/working the complaint |
+
+Any other field in the body is ignored — `complaintType`, `description`, `requestBy`, and `email` are immutable through this endpoint.
+
+### Example request
+
+```bash
+curl -X PATCH http://localhost:3000/api/complaints/60d5ec49f1b2c8112c8e4570 \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "processing", "processedBy": "6f1e2f8a9b0c1d2e3f4a5b6c" }'
+```
+
+### Responses
+
+**`200 OK`** — returns the full updated complaint (same shape as the `201` example above).
+
+**`404 Not Found`** — no complaint with that `:id`.
+
+```json
+{ "success": false, "message": "Complaint not found" }
+```
+
+**`500 Internal Server Error`** — invalid `status` value (schema enum) or malformed `processedBy` ObjectId.
+
+---
+
+## 18. Delete Complaint
+
+```
+DELETE /api/complaints/:id
+```
+
+**What it does:** Permanently deletes a complaint. **Reserved for actual deletion — not part of the business logic.** Closing or resolving a complaint goes through [PATCH](#17-update-complaint).
+
+**Auth required:** ⚠️ **None yet** — same as Update.
+
+### Responses
+
+**`200 OK`**
+
+```json
+{ "success": true, "message": "Complaint deleted" }
+```
+
+**`404 Not Found`** — no complaint with that `:id`.
+
+```json
+{ "success": false, "message": "Complaint not found" }
+```
+
+---
+
 ## Appendix C — EquipRequest model reference
 
 (shape defined in `src/models/equipmentRequest.js`)
@@ -846,3 +1037,21 @@ curl http://localhost:3000/api/equipment-requests/citizen/68c6f1e2f8a9b0c1d2e3f4
 | `processedBy` | string / null | ObjectId ref → Staff |
 | `rejectionReason` | string / null | Display this to the citizen in your notification flow |
 | `createdAt` / `updatedAt` | date | Mongoose timestamps |
+
+---
+
+## Appendix D — Complaint model reference
+
+The object in `data` for complaint routes (shape defined in `src/models/complaint.js`):
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | string | MongoDB ObjectId |
+| `uuid` | string | **Tracking number** — generated with `crypto.randomUUID()` as the last step before saving |
+| `complaintType` | string | Category of the complaint |
+| `description` | string | Full complaint narrative |
+| `status` | string | `open` (default) → `processing` → `processed` → `closed` |
+| `requestBy` | string | ObjectId ref → Citizen (taken from the JWT, not the body) |
+| `processedBy` | string / null | ObjectId ref → Staff, set when a staff member claims the complaint |
+| `email` | string | Citizen's registered email, set server-side at creation |
+| `createdAt` / `updatedAt` | date | Managed by Mongoose timestamps |
