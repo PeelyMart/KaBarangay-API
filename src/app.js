@@ -4,6 +4,7 @@ import authRoutes from "./routes/authRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import equipmentRequestRoutes from "./routes/equipmentRequestRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
+import announcementRoutes from "./routes/announcementRoutes.js";
 
 const app = express();
 
@@ -28,5 +29,8 @@ app.use("/api/equipment-requests", equipmentRequestRoutes);
 
 // Complaint Routes
 app.use("/api/complaints", complaintRoutes);
+
+// Announcement Routes (staff POST/PATCH/DELETE obfuscated as base64 of "staff")
+app.use("/api/c3RhZmY/announcements", announcementRoutes);
 
 export default app;
