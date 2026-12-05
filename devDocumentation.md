@@ -436,6 +436,7 @@ curl -X POST http://localhost:3000/api/document-requests \
 
 ### Notes for client developers
 
+- **Filing a document request requires a verified account** — check `isVerified` from the login response before showing the request form, and route unverified users to the verification flow instead.
 - The **`uuid` is the tracking number** citizens use to follow up on their request — show it in the UI after filing.
 - New requests start with `status: "for validation"`. Staff move them through `open → processing → closed` (see [Update](#7-update-document-request)).
 - Send `sendTo` only when the citizen wants the document emailed somewhere other than their registered address.
@@ -638,21 +639,32 @@ POST /api/equipment-requests
 
 **What it does:** Files a new equipment request. A **UUID tracking number** is generated for every successfully created request.
 
-**Auth required:** ✅ **JWT Bearer**
+**Auth required:** ✅ **JWT Bearer** — and the citizen **must be verified** (`isVerified: true` on the Citizen). Unverified citizens are rejected with `403` before any validation of the body happens.
 
 **Code path:** `src/routes/equipmentRequestRoutes.js` → `src/controllers/equipmentRequestController.js` → `src/services/equipmentRequestService.js` → `src/models/equipmentRequest.js`
 
-### Server-side checks
+### Server-side checks (in order)
 
 1. Bearer token present and valid
-2. Citizen account must be **active** (`isActive: true`)
-3. `nameOfEquipment` must be present
+2. Citizen exists (`404`)
+3. Citizen account must be **active** (`isActive: true`, `403`)
+4. Citizen must be **verified** (`isVerified: true`, `403`)
+5. `nameOfEquipment` must be present (`400`)
 
 ### Request body
 
 | Field | Type | Required | Description |
 |---|---|---|---|
 | `nameOfEquipment` | string | ✅ | Name of the equipment to borrow |
+
+### Example request
+
+```bash
+curl -X POST http://localhost:3000/api/equipment-requests \
+  -H "Content-Type: application/json" \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..." \
+  -d '{ "nameOfEquipment": "Projector" }'
+```
 
 ### Responses
 
@@ -671,6 +683,35 @@ POST /api/equipment-requests
   }
 }
 ```
+
+**`401 Unauthorized`** — missing/malformed Bearer header.
+
+```json
+{ "success": false, "message": "Access token missing or invalid" }
+```
+
+**`403 Forbidden`** — account deactivated, or **citizen not verified**.
+
+```json
+{ "success": false, "message": "Citizen is not verified" }
+```
+
+**`404 Not Found`** — citizen ID in the token does not exist.
+
+```json
+{ "success": false, "message": "Citizen not found" }
+```
+
+**`400 Bad Request`** — missing `nameOfEquipment`.
+
+```json
+{ "success": false, "message": "nameOfEquipment is required" }
+```
+
+### Notes for client developers
+
+- Like complaints and document requests, **filing an equipment request requires a verified account** — check `isVerified` from the login response before showing the borrow form, and route unverified users to the verification flow instead.
+- The `uuid` is the tracking number — display it after filing.
 
 ---
 
