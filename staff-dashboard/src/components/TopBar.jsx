@@ -24,6 +24,9 @@ export default function TopBar() {
           <Button color="inherit" onClick={() => navigate('/announcements')}>
             Announcements
           </Button>
+          <Button color="inherit" onClick={() => navigate('/complaints')}>
+            Complaints
+          </Button>
         </Box>
         <Typography variant="body2" sx={{ mr: 2 }}>
           {staff ? `${staff.firstName} ${staff.lastName}` : ''}

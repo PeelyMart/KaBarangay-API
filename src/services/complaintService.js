@@ -51,6 +51,13 @@ const listComplaints = async (citizenId) => {
   return Complaint.find({ requestBy: citizenId });
 };
 
+const listAllComplaints = async () => {
+  return Complaint.find()
+    .populate("requestBy", "firstName lastName email")
+    .populate("processedBy", "firstName lastName position")
+    .sort({ createdAt: -1 });
+};
+
 const applyUpdate = (complaint, updates) => {
   const allowed = ["status", "processedBy"];
 
@@ -84,4 +91,4 @@ const deleteComplaint = async (complaintId) => {
   return complaint;
 };
 
-export { createComplaint, listComplaints, updateComplaint, deleteComplaint };
+export { createComplaint, listComplaints, listAllComplaints, updateComplaint, deleteComplaint };

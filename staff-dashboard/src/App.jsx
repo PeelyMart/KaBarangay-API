@@ -5,6 +5,8 @@ import LoginPage from './pages/LoginPage'
 import RegisterPage from './pages/RegisterPage'
 import HomePage from './pages/HomePage'
 import AnnouncementsPage from './pages/AnnouncementsPage'
+import ComplaintsPage from './pages/ComplaintsPage'
+import ComplaintDetailPage from './pages/ComplaintDetailPage'
 
 export default function App() {
   return (
@@ -26,6 +28,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <AnnouncementsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/complaints"
+            element={
+              <RequireAuth>
+                <ComplaintsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/complaints/:id"
+            element={
+              <RequireAuth>
+                <ComplaintDetailPage />
               </RequireAuth>
             }
           />

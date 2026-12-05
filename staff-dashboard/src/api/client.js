@@ -39,3 +39,11 @@ export const announcementsApi = {
   remove: (id, token) =>
     request(`${STAFF_BASE}/announcements/${id}`, { method: 'DELETE', token }),
 }
+
+export const complaintsApi = {
+  listAll: (token) => request(`${STAFF_BASE}/complaints`, { token }),
+  update: (id, payload, token) =>
+    request(`${STAFF_BASE}/complaints/${id}`, { method: 'PATCH', body: payload, token }),
+  remove: (id, token) =>
+    request(`${STAFF_BASE}/complaints/${id}`, { method: 'DELETE', token }),
+}
