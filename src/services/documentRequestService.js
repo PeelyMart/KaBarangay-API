@@ -64,6 +64,10 @@ const listRequests = async (citizenId) => {
   return DocRequest.find({ requestBy: citizenId });
 };
 
+const listRequestsByCitizenId = async (citizenId) => {
+  return DocRequest.find({ requestBy: citizenId });
+};
+
 const applyUpdate = (docRequest, updates) => {
   const allowed = ["status", "processedBy", "rejectionReason"];
 
@@ -97,4 +101,4 @@ const deleteRequest = async (requestId) => {
   return docRequest;
 };
 
-export { createRequest, listRequests, updateRequest, deleteRequest };
+export { createRequest, listRequests, listRequestsByCitizenId, updateRequest, deleteRequest };

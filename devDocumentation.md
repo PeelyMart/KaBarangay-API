@@ -22,6 +22,8 @@ Each route is documented with what it does, the authentication it needs, how to 
 10. [List Equipment Requests — `GET /api/equipment-requests`](#10-list-equipment-requests)
 11. [Update Equipment Request — `PATCH /api/equipment-requests/:id`](#11-update-equipment-request)
 12. [Delete Equipment Request — `DELETE /api/equipment-requests/:id`](#12-delete-equipment-request)
+13. [List a Citizen's Document Requests — `GET /api/document-requests/citizen/:citizenId`](#13-list-a-citizens-document-requests)
+14. [List a Citizen's Equipment Requests — `GET /api/equipment-requests/citizen/:citizenId`](#14-list-a-citizens-equipment-requests)
 
 ---
 
@@ -719,6 +721,113 @@ DELETE /api/equipment-requests/:id
 ```
 
 **What it does:** Permanently deletes an equipment request.
+
+---
+
+## 13. List a Citizen's Document Requests
+
+```
+GET /api/document-requests/citizen/:citizenId
+```
+
+**What it does:** Returns all document requests filed by a **specific citizen**, identified by the citizen's ID in the path. Intended for staff/admin views of a single citizen's filing history. `:citizenId` is the citizen's MongoDB `_id` (the same value embedded in the JWT).
+
+**Auth required:** ✅ **JWT Bearer** (any authenticated caller)
+
+**Request format:** No request body — the citizen ID comes from the path, the caller's identity from the token.
+
+**Code path:** `src/routes/documentRequestRoutes.js` → `src/controllers/documentRequestController.js` → `src/services/documentRequestService.js`
+
+### Example request
+
+```bash
+curl http://localhost:3000/api/document-requests/citizen/68c6f1e2f8a9b0c1d2e3f4a5 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
+```
+
+### Responses
+
+**`200 OK`** — with the citizen's requests, or an **empty list** if they have none.
+
+```json
+{
+  "success": true,
+  "message": "Document requests fetched",
+  "data": [
+    {
+      "_id": "60d5ec49f1b2c8112c8e4568",
+      "uuid": "3f8a9c2e-7b1d-4e6f-a5c8-9d2b7e4f1a3c",
+      "docType": "Barangay Clearance",
+      "status": "open",
+      "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
+      "sendTo": "juan@example.com",
+      "receipt": "https://<r2-public-url>/receipts/<uuid>.jpg",
+      "processedBy": null,
+      "rejectionReason": null
+    }
+  ]
+}
+```
+
+**Empty case** — valid citizen with no requests is a `200`, not a `404`:
+
+```json
+{ "success": true, "message": "Document requests fetched", "data": [] }
+```
+
+**`401 Unauthorized`** — missing/malformed Bearer header.
+
+**`500 Internal Server Error`** — malformed `:citizenId` (not a valid ObjectId) or database failure.
+
+> Route note: this endpoint lives at `/citizen/:citizenId` — **not** `/:id` — because `PATCH /:id` and `DELETE /:id` on this resource use `:id` for the *request's* ID. Keeping the two apart avoids ambiguity.
+
+---
+
+## 14. List a Citizen's Equipment Requests
+
+```
+GET /api/equipment-requests/citizen/:citizenId
+```
+
+**What it does:** Returns all equipment requests filed by a **specific citizen**, identified by the citizen's ID in the path. Staff-facing counterpart of [entry 13](#13-list-a-citizens-document-requests).
+
+**Auth required:** ✅ **JWT Bearer**
+
+**Request format:** No request body.
+
+### Example request
+
+```bash
+curl http://localhost:3000/api/equipment-requests/citizen/68c6f1e2f8a9b0c1d2e3f4a5 \
+  -H "Authorization: Bearer eyJhbGciOiJIUzI1NiIs..."
+```
+
+### Responses
+
+**`200 OK`** — citizen's equipment requests, or an **empty list** (`"data": []`) if none.
+
+```json
+{
+  "success": true,
+  "message": "Equipment requests fetched",
+  "data": [
+    {
+      "_id": "60d5ec49f1b2c8112c8e4569",
+      "uuid": "4c9e8d7a-1b2c-3d4e-5f6a-7b8c9d0e1f2a",
+      "nameOfEquipment": "Projector",
+      "status": "borrowing",
+      "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
+      "processedBy": null,
+      "returnedDate": null,
+      "rejectionReason": null
+    }
+  ]
+}
+```
+
+**`401 Unauthorized`** — missing/malformed Bearer header.
+
+**`500 Internal Server Error`** — malformed `:citizenId` (not a valid ObjectId) or database failure.
 
 ---
 
