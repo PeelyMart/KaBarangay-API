@@ -2,37 +2,37 @@ import mongoose from "mongoose";
 
 const requestSchema = new mongoose.Schema({
   nameOfEquipment: {
-    type: String, 
+    type: String,
     required: true
-  }, 
+  },
 
 
   requestBy: {
-    type: mongoose.Schema.Types.ObjectId, 
-    ref: "Citizen", 
+    type: mongoose.Schema.Types.ObjectId,
+    ref: "Citizen",
     required: true,
   },
 
   processedBy: {
-    type: mongoose.Schema.Types.ObjectId, 
+    type: mongoose.Schema.Types.ObjectId,
     ref: "Citizen",
   },
 
-  retuenedDate: {
-    type: Date, 
+  returnedDate: {
+    type: Date,
   },
 
   staus: {
     type: String,
     enum: "requesting, borrowing, returned, rejected",
     default: "requesting",
-  }, 
+  },
 
-  rejectionReason: String, 
+  rejectionReason: String,
 
 });
 
-const EquipRequest = mongoose.model("EquipRequest", requestSchema); 
+const EquipRequest = mongoose.model("EquipRequest", requestSchema);
 
-export default EquipRequest; 
+export default EquipRequest;
 
