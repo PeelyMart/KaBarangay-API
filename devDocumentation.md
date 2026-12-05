@@ -18,6 +18,10 @@ Each route is documented with what it does, the authentication it needs, how to 
 6. [List Document Requests — `GET /api/document-requests`](#6-list-document-requests)
 7. [Update Document Request — `PATCH /api/document-requests/:id`](#7-update-document-request)
 8. [Delete Document Request — `DELETE /api/document-requests/:id`](#8-delete-document-request)
+9. [Create Equipment Request — `POST /api/equipment-requests`](#9-create-equipment-request)
+10. [List Equipment Requests — `GET /api/equipment-requests`](#10-list-equipment-requests)
+11. [Update Equipment Request — `PATCH /api/equipment-requests/:id`](#11-update-equipment-request)
+12. [Delete Equipment Request — `DELETE /api/equipment-requests/:id`](#12-delete-equipment-request)
 
 ---
 
@@ -617,3 +621,119 @@ The object in `data` for document request routes (shape defined in `src/models/d
 | `processedBy` | string / null | ObjectId ref → Staff, set when a staff member claims the request |
 | `rejectionReason` | string / null | Set when rejecting |
 | `createdAt` / `updatedAt` | date | Managed by Mongoose timestamps |
+
+---
+
+## 9. Create Equipment Request
+
+```
+POST /api/equipment-requests
+```
+
+**What it does:** Files a new equipment request. A **UUID tracking number** is generated for every successfully created request.
+
+**Auth required:** ✅ **JWT Bearer**
+
+**Code path:** `src/routes/equipmentRequestRoutes.js` → `src/controllers/equipmentRequestController.js` → `src/services/equipmentRequestService.js` → `src/models/equipmentRequest.js`
+
+### Server-side checks
+
+1. Bearer token present and valid
+2. Citizen account must be **active** (`isActive: true`)
+3. `nameOfEquipment` must be present
+
+### Request body
+
+| Field | Type | Required | Description |
+|---|---|---|---|
+| `nameOfEquipment` | string | ✅ | Name of the equipment to borrow |
+
+### Responses
+
+**`201 Created`**
+
+```json
+{
+  "success": true,
+  "message": "Equipment request created",
+  "data": {
+    "uuid": "4c9e8d7a-1b2c-3d4e-5f6a-7b8c9d0e1f2a",
+    "nameOfEquipment": "Projector",
+    "status": "requesting",
+    "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
+    "createdAt": "..."
+  }
+}
+```
+
+---
+
+## 10. List Equipment Requests
+
+```
+GET /api/equipment-requests
+```
+
+**What it does:** Returns all equipment requests filed by the authenticated citizen.
+
+**Auth required:** ✅ **JWT Bearer**
+
+**Responses** — same structure as [List Document Requests](#6-list-document-requests).
+
+---
+
+## 11. Update Equipment Request
+
+```
+PATCH /api/equipment-requests/:id
+```
+
+**What it does:** Partially updates a request. Common staff operations: update `status` and `processedBy`.
+
+**Logic note:** If `status` is set to `returned`, the system **automatically sets `returnedDate`** to the current timestamp. If `status` is changed away from `returned`, `returnedDate` is cleared.
+
+**Auth required:** ⚠️ **None yet** (staff auth pending).
+
+### Updatable fields
+
+| Field | Type | Description |
+|---|---|---|
+| `status` | string | `requesting` → `borrowing` → `returned` → `rejected` |
+| `processedBy` | string | ObjectId of the staff member |
+| `rejectionReason` | string | **Important:** If rejecting, populate this field; it is intended to be displayed in the citizen's notification/email. |
+
+### Example request
+
+```bash
+curl -X PATCH http://localhost:3000/api/equipment-requests/<id> \
+  -H "Content-Type: application/json" \
+  -d '{ "status": "rejected", "rejectionReason": "Item already reserved for someone else." }'
+```
+
+---
+
+## 12. Delete Equipment Request
+
+```
+DELETE /api/equipment-requests/:id
+```
+
+**What it does:** Permanently deletes an equipment request.
+
+---
+
+## Appendix C — EquipRequest model reference
+
+(shape defined in `src/models/equipmentRequest.js`)
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | string | ObjectId |
+| `uuid` | string | **Tracking number** — generated with `crypto.randomUUID()` |
+| `nameOfEquipment` | string | |
+| `status` | string | `requesting` (default) → `borrowing` → `returned` → `rejected` |
+| `returnedDate` | date / null | **Automatically set** when status → `returned` |
+| `requestBy` | string | ObjectId ref → Citizen |
+| `processedBy` | string / null | ObjectId ref → Staff |
+| `rejectionReason` | string / null | Display this to the citizen in your notification flow |
+| `createdAt` / `updatedAt` | date | Mongoose timestamps |
