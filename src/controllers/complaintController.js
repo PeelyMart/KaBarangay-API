@@ -1,6 +1,7 @@
 import {
   createComplaint,
   listComplaints,
+  listAllComplaints,
   updateComplaint,
   deleteComplaint,
 } from "../services/complaintService.js";
@@ -37,6 +38,15 @@ const list = async (req, res) => {
   }
 };
 
+const listAll = async (req, res) => {
+  try {
+    const complaints = await listAllComplaints();
+    return sendSuccess(res, 200, "Complaints fetched", complaints);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 const update = async (req, res) => {
   try {
     const complaint = await updateComplaint(req.params.id, req.body);
@@ -55,4 +65,4 @@ const remove = async (req, res) => {
   }
 };
 
-export { create, list, update, remove };
+export { create, list, listAll, update, remove };
