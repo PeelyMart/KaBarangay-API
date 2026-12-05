@@ -7,6 +7,8 @@ import HomePage from './pages/HomePage'
 import AnnouncementsPage from './pages/AnnouncementsPage'
 import ComplaintsPage from './pages/ComplaintsPage'
 import ComplaintDetailPage from './pages/ComplaintDetailPage'
+import EquipmentRequestsPage from './pages/EquipmentRequestsPage'
+import EquipmentRequestDetailPage from './pages/EquipmentRequestDetailPage'
 
 export default function App() {
   return (
@@ -44,6 +46,22 @@ export default function App() {
             element={
               <RequireAuth>
                 <ComplaintDetailPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/equipment-requests"
+            element={
+              <RequireAuth>
+                <EquipmentRequestsPage />
+              </RequireAuth>
+            }
+          />
+          <Route
+            path="/equipment-requests/:id"
+            element={
+              <RequireAuth>
+                <EquipmentRequestDetailPage />
               </RequireAuth>
             }
           />
