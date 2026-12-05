@@ -34,6 +34,11 @@ const complaintSchema = new mongoose.Schema(
       required: true,
     },
 
+    images: {
+      type: [String],
+      default: [],
+    },
+
     status: {
       type: String,
       enum: ["open", "processing", "processed", "closed"],

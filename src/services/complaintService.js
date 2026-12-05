@@ -1,6 +1,7 @@
 import { randomUUID } from "crypto";
 import Complaint from "../models/complaint.js";
 import Citizen from "../models/citizen.js";
+import { saveImage } from "./storageService.js";
 
 const fail = (message, statusCode) => {
   const error = new Error(message);
@@ -22,7 +23,10 @@ const assertCitizenVerified = (citizen) => {
   }
 };
 
-const createComplaint = async (citizenId, { complaintType, description }) => {
+const createComplaint = async (
+  citizenId,
+  { complaintType, description, files = [] }
+) => {
   const citizen = await findCitizenById(citizenId);
   assertCitizenVerified(citizen);
 
@@ -34,12 +38,19 @@ const createComplaint = async (citizenId, { complaintType, description }) => {
     fail("description is required", 400);
   }
 
+  if (files.length > 5) {
+    fail("Maximum of 5 images allowed", 400);
+  }
+
+  const imagePaths = await Promise.all(files.map((file) => saveImage(file)));
+
   const complaint = new Complaint({
     uuid: randomUUID(),
     complaintType,
     description,
     requestBy: citizenId,
     email: citizen.email,
+    images: imagePaths,
   });
 
   await complaint.save();

@@ -21,6 +21,7 @@ const create = async (req, res) => {
     const complaint = await createComplaint(req.citizenId, {
       complaintType,
       description,
+      files: req.files || [],
     });
     return sendSuccess(res, 201, "Complaint created", complaint);
   } catch (error) {
