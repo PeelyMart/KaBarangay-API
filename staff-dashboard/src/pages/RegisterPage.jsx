@@ -52,7 +52,7 @@ export default function RegisterPage() {
 
     setSubmitting(true)
     try {
-      const res = await staffAuthApi.register({
+      await staffAuthApi.register({
         firstName: form.firstName,
         lastName: form.lastName,
         email: form.email,
