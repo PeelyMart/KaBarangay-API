@@ -1,4 +1,5 @@
 import express from "express";
+import { authenticateStaff } from "../middleware/authStaff.js";
 import {
   list,
   create,
@@ -9,8 +10,8 @@ import {
 const router = express.Router();
 
 router.get("/", list);
-router.post("/", create);
-router.patch("/:id", update);
-router.delete("/:id", remove);
+router.post("/", authenticateStaff, create);
+router.patch("/:id", authenticateStaff, update);
+router.delete("/:id", authenticateStaff, remove);
 
 export default router;
