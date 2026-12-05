@@ -6,6 +6,7 @@ import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import equipmentRequestRoutes from "./routes/equipmentRequestRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
+import staffAuthRoutes from "./routes/staffAuthRoutes.js";
 import { IMAGE_BIN_DIR } from "./config/storageConfig.js";
 
 const app = express();
@@ -37,5 +38,8 @@ app.use("/api/complaints", complaintRoutes);
 
 // Announcement Routes (staff POST/PATCH/DELETE obfuscated as base64 of "staff")
 app.use("/api/c3RhZmY/announcements", announcementRoutes);
+
+// Staff Auth Routes (login/register under the staff prefix)
+app.use("/api/c3RhZmY/auth", staffAuthRoutes);
 
 export default app;
