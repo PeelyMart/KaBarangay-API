@@ -2,6 +2,7 @@ import {
   createRequest,
   buildCreationView,
   listRequests,
+  listAllRequests,
   listRequestsByCitizenId,
   updateRequest,
   deleteRequest,
@@ -47,6 +48,15 @@ const list = async (req, res) => {
   }
 };
 
+const listAll = async (req, res) => {
+  try {
+    const requests = await listAllRequests();
+    return sendSuccess(res, 200, "Document requests fetched", requests);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 const listByCitizen = async (req, res) => {
   try {
     const requests = await listRequestsByCitizenId(req.params.citizenId);
@@ -74,4 +84,4 @@ const remove = async (req, res) => {
   }
 };
 
-export { create, list, listByCitizen, update, remove };
+export { create, list, listAll, listByCitizen, update, remove };
