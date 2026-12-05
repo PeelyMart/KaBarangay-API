@@ -105,6 +105,43 @@ describe("Document Request Routes", () => {
       expect(res.body.success).toBe(true);
       expect(res.body.data).toHaveLength(2);
     });
+
+    it("should list requests by citizen id from the path", async () => {
+      const sampleList = [{ uuid: "uuid-1", docType: "Clearance" }];
+      mockDocRequest.find.mockResolvedValue(sampleList);
+
+      const res = await request(app)
+        .get("/api/document-requests/citizen/60d5ec49f1b2c8112c8e4567")
+        .set("Authorization", `Bearer ${validToken}`);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toHaveLength(1);
+      expect(mockDocRequest.find).toHaveBeenCalledWith({
+        requestBy: "60d5ec49f1b2c8112c8e4567",
+      });
+    });
+
+    it("should return an empty list when citizen has no requests", async () => {
+      mockDocRequest.find.mockResolvedValue([]);
+
+      const res = await request(app)
+        .get("/api/document-requests/citizen/60d5ec49f1b2c8112c8e4567")
+        .set("Authorization", `Bearer ${validToken}`);
+
+      expect(res.statusCode).toBe(200);
+      expect(res.body.success).toBe(true);
+      expect(res.body.data).toEqual([]);
+    });
+
+    it("should return 401 when token is missing on citizen lookup", async () => {
+      const res = await request(app).get(
+        "/api/document-requests/citizen/60d5ec49f1b2c8112c8e4567"
+      );
+
+      expect(res.statusCode).toBe(401);
+      expect(res.body.success).toBe(false);
+    });
   });
 
   describe("PATCH /api/document-requests/:id", () => {

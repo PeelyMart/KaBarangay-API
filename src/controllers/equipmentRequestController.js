@@ -1,6 +1,7 @@
 import {
   createRequest,
   listRequests,
+  listRequestsByCitizenId,
   updateRequest,
   deleteRequest,
 } from "../services/equipmentRequestService.js";
@@ -34,6 +35,15 @@ const list = async (req, res) => {
   }
 };
 
+const listByCitizen = async (req, res) => {
+  try {
+    const requests = await listRequestsByCitizenId(req.params.citizenId);
+    return sendSuccess(res, 200, "Equipment requests fetched", requests);
+  } catch (error) {
+    return sendError(res, error);
+  }
+};
+
 const update = async (req, res) => {
   try {
     const equipRequest = await updateRequest(req.params.id, req.body);
@@ -52,4 +62,4 @@ const remove = async (req, res) => {
   }
 };
 
-export { create, list, update, remove };
+export { create, list, listByCitizen, update, remove };
