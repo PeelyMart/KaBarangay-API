@@ -21,7 +21,7 @@ jest.unstable_mockModule("../src/models/documentRequest.js", () => {
 });
 
 jest.unstable_mockModule("../src/services/storageService.js", () => ({
-  uploadImage: jest.fn().mockResolvedValue("https://r2.example.com/receipts/test.jpg"),
+  saveImage: jest.fn().mockResolvedValue("/images/test-receipt.jpg"),
 }));
 
 const mockCitizen = (await import("../src/models/citizen.js")).default;
@@ -85,7 +85,7 @@ describe("Document Request Routes", () => {
       expect(res.body.data.uuid).toBeDefined();
       expect(res.body.data.docType).toBe("Barangay Clearance");
       expect(res.body.data.sendTo).toBe("citizen@example.com");
-      expect(res.body.data.receipt).toBe("https://r2.example.com/receipts/test.jpg");
+      expect(res.body.data.receipt).toBe("/images/test-receipt.jpg");
     });
   });
 

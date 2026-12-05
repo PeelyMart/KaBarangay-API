@@ -1,10 +1,12 @@
 import express from "express";
 import cors from "cors";
+import path from "path";
 import authRoutes from "./routes/authRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
 import equipmentRequestRoutes from "./routes/equipmentRequestRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
+import { IMAGE_BIN_DIR } from "./config/storageConfig.js";
 
 const app = express();
 
@@ -12,6 +14,9 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 app.use(express.urlencoded({ extended: true }));
+
+// Static image bin (locally saved citizen images)
+app.use("/images", express.static(path.resolve(process.cwd(), IMAGE_BIN_DIR)));
 
 // Health Check
 app.use("/health", (req, res) => {
