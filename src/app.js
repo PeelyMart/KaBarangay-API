@@ -7,6 +7,7 @@ import equipmentRequestRoutes from "./routes/equipmentRequestRoutes.js";
 import complaintRoutes from "./routes/complaintRoutes.js";
 import announcementRoutes from "./routes/announcementRoutes.js";
 import { IMAGE_BIN_DIR } from "./config/storageConfig.js";
+import hotlineRoutes from "./routes/hotlineRoutes.js";
 
 const app = express();
 
@@ -37,5 +38,8 @@ app.use("/api/complaints", complaintRoutes);
 
 // Announcement Routes (staff POST/PATCH/DELETE obfuscated as base64 of "staff")
 app.use("/api/c3RhZmY/announcements", announcementRoutes);
+
+// Hotline Routes (public GET)
+app.use("/api/hotlines", hotlineRoutes);
 
 export default app;
