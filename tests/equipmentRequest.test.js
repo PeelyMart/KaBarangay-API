@@ -34,6 +34,7 @@ const validToken = jwt.sign(
 const activeCitizen = {
   _id: "60d5ec49f1b2c8112c8e4567",
   isActive: true,
+  isVerified: true,
   email: "citizen@example.com",
 };
 
@@ -65,6 +66,21 @@ describe("Equipment Request Routes", () => {
 
       expect(res.statusCode).toBe(403);
       expect(res.body.message).toContain("deactivated");
+    });
+
+    it("should return 403 when citizen is not verified", async () => {
+      mockCitizen.findById.mockResolvedValue({
+        ...activeCitizen,
+        isVerified: false,
+      });
+
+      const res = await request(app)
+        .post("/api/equipment-requests")
+        .set("Authorization", `Bearer ${validToken}`)
+        .send({ nameOfEquipment: "Projector" });
+
+      expect(res.statusCode).toBe(403);
+      expect(res.body.message).toContain("not verified");
     });
 
     it("should return 400 when nameOfEquipment is missing", async () => {

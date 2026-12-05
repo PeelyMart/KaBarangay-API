@@ -22,9 +22,16 @@ const assertCitizenActive = (citizen) => {
   }
 };
 
+const assertCitizenVerified = (citizen) => {
+  if (!citizen.isVerified) {
+    fail("Citizen is not verified", 403);
+  }
+};
+
 const createRequest = async (citizenId, { nameOfEquipment }) => {
   const citizen = await findCitizenById(citizenId);
   assertCitizenActive(citizen);
+  assertCitizenVerified(citizen);
 
   if (!nameOfEquipment || !nameOfEquipment.trim()) {
     fail("nameOfEquipment is required", 400);
