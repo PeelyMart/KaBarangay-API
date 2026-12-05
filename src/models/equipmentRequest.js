@@ -1,38 +1,44 @@
 import mongoose from "mongoose";
 
-const requestSchema = new mongoose.Schema({
-  nameOfEquipment: {
-    type: String,
-    required: true
+const requestSchema = new mongoose.Schema(
+  {
+    uuid: {
+      type: String,
+      required: true,
+      unique: true,
+    },
+
+    nameOfEquipment: {
+      type: String,
+      required: true,
+    },
+
+    requestBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Citizen",
+      required: true,
+    },
+
+    processedBy: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "Staff",
+    },
+
+    returnedDate: {
+      type: Date,
+    },
+
+    status: {
+      type: String,
+      enum: ["requesting", "borrowing", "returned", "rejected"],
+      default: "requesting",
+    },
+
+    rejectionReason: String,
   },
-
-
-  requestBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Citizen",
-    required: true,
-  },
-
-  processedBy: {
-    type: mongoose.Schema.Types.ObjectId,
-    ref: "Citizen",
-  },
-
-  returnedDate: {
-    type: Date,
-  },
-
-  staus: {
-    type: String,
-    enum: "requesting, borrowing, returned, rejected",
-    default: "requesting",
-  },
-
-  rejectionReason: String,
-
-});
+  { timestamps: true }
+);
 
 const EquipRequest = mongoose.model("EquipRequest", requestSchema);
 
 export default EquipRequest;
-

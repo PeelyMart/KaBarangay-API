@@ -2,6 +2,7 @@ import express from "express";
 import cors from "cors";
 import authRoutes from "./routes/authRoutes.js";
 import documentRequestRoutes from "./routes/documentRequestRoutes.js";
+import equipmentRequestRoutes from "./routes/equipmentRequestRoutes.js";
 
 const app = express();
 
@@ -20,5 +21,8 @@ app.use("/api/auth", authRoutes);
 
 // Document Request Routes
 app.use("/api/document-requests", documentRequestRoutes);
+
+// Equipment Request Routes
+app.use("/api/equipment-requests", equipmentRequestRoutes);
 
 export default app;
