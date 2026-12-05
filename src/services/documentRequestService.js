@@ -37,6 +37,17 @@ const resolveReceiptUri = async (file, receipt) => {
   fail("Receipt image is required", 400);
 };
 
+const listRequests = async (citizenId) => {
+  return DocRequest.find({ requestBy: citizenId });
+};
+
+const listAllRequests = async () => {
+  return DocRequest.find()
+    .populate("requestBy", "firstName lastName email")
+    .populate("processedBy", "firstName lastName position")
+    .sort({ createdAt: -1 });
+};
+
 const createRequest = async (citizenId, { docType, receiptNumber, sendTo, receipt, file }) => {
   const citizen = await findCitizenById(citizenId);
   assertCitizenVerified(citizen);
@@ -72,10 +83,6 @@ const buildCreationView = (docRequest) => {
     receipt: docRequest.receipt,
     createdAt: docRequest.createdAt,
   };
-};
-
-const listRequests = async (citizenId) => {
-  return DocRequest.find({ requestBy: citizenId });
 };
 
 const listRequestsByCitizenId = async (citizenId) => {
@@ -115,4 +122,4 @@ const deleteRequest = async (requestId) => {
   return docRequest;
 };
 
-export { createRequest, buildCreationView, listRequests, listRequestsByCitizenId, updateRequest, deleteRequest };
+export { createRequest, buildCreationView, listRequests, listAllRequests, listRequestsByCitizenId, updateRequest, deleteRequest };

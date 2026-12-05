@@ -9,6 +9,7 @@ import announcementRoutes from "./routes/announcementRoutes.js";
 import staffAuthRoutes from "./routes/staffAuthRoutes.js";
 import staffComplaintRoutes from "./routes/staffComplaintRoutes.js";
 import staffEquipmentRequestRoutes from "./routes/staffEquipmentRequestRoutes.js";
+import staffDocumentRequestRoutes from "./routes/staffDocumentRequestRoutes.js";
 import { IMAGE_BIN_DIR } from "./config/storageConfig.js";
 
 const app = express();
@@ -49,5 +50,8 @@ app.use("/api/c3RhZmY/complaints", staffComplaintRoutes);
 
 // Staff Equipment Request Routes (view-all, update status, delete — staff only)
 app.use("/api/c3RhZmY/equipment-requests", staffEquipmentRequestRoutes);
+
+// Staff Document Request Routes (view-all, update status, delete — staff only)
+app.use("/api/c3RhZmY/document-requests", staffDocumentRequestRoutes);
 
 export default app;
