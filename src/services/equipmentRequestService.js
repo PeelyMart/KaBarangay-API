@@ -80,6 +80,13 @@ const listRequests = async (citizenId) => {
   return EquipRequest.find({ requestBy: citizenId });
 };
 
+const listAllRequests = async () => {
+  return EquipRequest.find()
+    .populate("requestBy", "firstName lastName email")
+    .populate("processedBy", "firstName lastName position")
+    .sort({ createdAt: -1 });
+};
+
 const listRequestsByCitizenId = async (citizenId) => {
   return EquipRequest.find({ requestBy: citizenId });
 };
@@ -138,4 +145,4 @@ const deleteRequest = async (requestId) => {
   return equipRequest;
 };
 
-export { createRequest, listRequests, listRequestsByCitizenId, updateRequest, deleteRequest };
+export { createRequest, listRequests, listAllRequests, listRequestsByCitizenId, updateRequest, deleteRequest };

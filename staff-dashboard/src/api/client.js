@@ -47,3 +47,11 @@ export const complaintsApi = {
   remove: (id, token) =>
     request(`${STAFF_BASE}/complaints/${id}`, { method: 'DELETE', token }),
 }
+
+export const equipmentRequestsApi = {
+  listAll: (token) => request(`${STAFF_BASE}/equipment-requests`, { token }),
+  update: (id, payload, token) =>
+    request(`${STAFF_BASE}/equipment-requests/${id}`, { method: 'PATCH', body: payload, token }),
+  remove: (id, token) =>
+    request(`${STAFF_BASE}/equipment-requests/${id}`, { method: 'DELETE', token }),
+}
