@@ -1,7 +1,7 @@
 import { randomUUID } from "crypto";
 import DocRequest from "../models/documentRequest.js";
 import Citizen from "../models/citizen.js";
-import { uploadImage } from "./storageService.js";
+import { saveImage } from "./storageService.js";
 
 const fail = (message, statusCode) => {
   const error = new Error(message);
@@ -29,7 +29,7 @@ const resolveSendTo = (citizen, sendTo) => {
 
 const resolveReceiptUri = async (file, receipt) => {
   if (file) {
-    return uploadImage(file);
+    return saveImage(file);
   }
   if (receipt) {
     return receipt;

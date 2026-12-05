@@ -84,8 +84,13 @@ Check `success` first, then read `data` (or `token`). The `message` is safe to s
    - `MONGO_URI` — defaults to `mongodb://localhost:27017/kabarangay`
    - `JWT_SECRET` — **must** be changed in production; a dev fallback is used if unset
    - `JWT_EXPIRES_IN` — token lifetime, defaults to `7d`
+   - `IMAGE_BIN_DIR` — local image storage directory, defaults to `images`
 2. `npm install`, then `npm run dev` (nodemon) or `npm start`.
 3. A running MongoDB instance is required for register/login to work.
+
+### Image storage
+
+Citizen-uploaded images (receipts) are saved to a local **image bin** directory (`images/` by default, configurable via `IMAGE_BIN_DIR`). Multer processes the raw upload, the file is written to disk under a generated UUID filename, and only the **URL path** (e.g. `/images/<uuid>.jpg`) is stored in MongoDB. The bin is served statically, so the stored path works directly as an image URL: `GET /images/<uuid>.jpg`.
 
 ---
 
@@ -355,13 +360,13 @@ When authentication succeeds, the middleware attaches the citizen's ID to the re
 POST /api/document-requests
 ```
 
-**What it does:** Files a document request on behalf of the authenticated citizen. A **UUID tracking number** is generated for every successfully created request. The attached receipt image is uploaded to **Cloudflare R2** and its public URI is stored in MongoDB.
+**What it does:** Files a document request on behalf of the authenticated citizen. A **UUID tracking number** is generated for every successfully created request. The attached receipt image is saved to the local **image bin** directory and its URL path is stored in MongoDB (see [Image storage](#image-storage)).
 
 **Auth required:** ✅ **JWT Bearer** — see [Authenticating requests](#4-authenticating-requests)
 
 **Request format:** ⚠️ **MULTI-FORM** (`multipart/form-data`) — not JSON, because of the raw image attachment.
 
-**Code path:** `src/routes/documentRequestRoutes.js` → `src/controllers/documentRequestController.js` → `src/services/documentRequestService.js` → `src/services/storageService.js` (R2 upload) → `src/models/documentRequest.js`
+**Code path:** `src/routes/documentRequestRoutes.js` → `src/controllers/documentRequestController.js` → `src/services/documentRequestService.js` → `src/services/storageService.js` (local image bin) → `src/models/documentRequest.js`
 
 ### Server-side checks (in order)
 
@@ -405,7 +410,7 @@ curl -X POST http://localhost:3000/api/document-requests \
     "status": "for validation",
     "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
     "sendTo": "juan@example.com",
-    "receipt": "https://<r2-public-url>/receipts/<uuid>.jpg",
+    "receipt": "/images/<uuid>.jpg",
     "processedBy": null,
     "rejectionReason": null
   }
@@ -436,7 +441,7 @@ curl -X POST http://localhost:3000/api/document-requests \
 { "success": false, "message": "Receipt image is required" }
 ```
 
-**`500 Internal Server Error`** — includes R2 upload failures (e.g. credentials not yet configured). Until R2 credentials are set in `.env`, uploads will fail with a `500`.
+**`500 Internal Server Error`** — includes image bin write failures (e.g. disk permission issues).
 
 ### Notes for client developers
 
@@ -483,7 +488,7 @@ curl http://localhost:3000/api/document-requests \
       "status": "processing",
       "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
       "sendTo": "juan@example.com",
-      "receipt": "https://<r2-public-url>/receipts/<uuid>.jpg",
+      "receipt": "/images/<uuid>.jpg",
       "processedBy": "staff-object-id-or-null",
       "rejectionReason": null
     }
@@ -544,7 +549,7 @@ curl -X PATCH http://localhost:3000/api/document-requests/60d5ec49f1b2c8112c8e45
     "status": "processing",
     "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
     "sendTo": "juan@example.com",
-    "receipt": "https://<r2-public-url>/receipts/<uuid>.jpg",
+    "receipt": "/images/<uuid>.jpg",
     "processedBy": "6f1e2f8a9b0c1d2e3f4a5b6c",
     "rejectionReason": null
   }
@@ -628,7 +633,7 @@ The object in `data` for document request routes (shape defined in `src/models/d
 | `status` | string | `for validation` (default) → `open` → `processing` → `closed` |
 | `requestBy` | string | ObjectId ref → Citizen (taken from the JWT, not the body) |
 | `sendTo` | string | Delivery email — body value or the citizen's registered email |
-| `receipt` | string | Public URI of the receipt image stored in Cloudflare R2 |
+| `receipt` | string | URL path of the receipt image in the local image bin (e.g. `/images/<uuid>.jpg`) — fetch it as `<base-url>/images/<uuid>.jpg` |
 | `processedBy` | string / null | ObjectId ref → Staff, set when a staff member claims the request |
 | `rejectionReason` | string / null | Set when rejecting |
 | `createdAt` / `updatedAt` | date | Managed by Mongoose timestamps |
@@ -810,7 +815,7 @@ curl http://localhost:3000/api/document-requests/citizen/68c6f1e2f8a9b0c1d2e3f4a
       "status": "open",
       "requestBy": "68c6f1e2f8a9b0c1d2e3f4a5",
       "sendTo": "juan@example.com",
-      "receipt": "https://<r2-public-url>/receipts/<uuid>.jpg",
+      "receipt": "/images/<uuid>.jpg",
       "processedBy": null,
       "rejectionReason": null
     }

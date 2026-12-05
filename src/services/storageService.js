@@ -1,47 +1,31 @@
-import { S3Client, PutObjectCommand } from "@aws-sdk/client-s3";
 import { randomUUID } from "crypto";
+import { mkdir, writeFile } from "fs/promises";
+import path from "path";
+import { IMAGE_BIN_DIR } from "../config/storageConfig.js";
 
-const R2_ACCOUNT_ID = process.env.R2_ACCOUNT_ID;
-const R2_ACCESS_KEY_ID = process.env.R2_ACCESS_KEY_ID;
-const R2_SECRET_ACCESS_KEY = process.env.R2_SECRET_ACCESS_KEY;
-const R2_BUCKET = process.env.R2_BUCKET;
-const R2_PUBLIC_BASE_URL = process.env.R2_PUBLIC_BASE_URL;
-
-const getS3Client = () => {
-  return new S3Client({
-    region: "auto",
-    endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-    credentials: {
-      accessKeyId: R2_ACCESS_KEY_ID,
-      secretAccessKey: R2_SECRET_ACCESS_KEY,
-    },
-  });
+const resolveImageDir = () => {
+  return path.resolve(process.cwd(), IMAGE_BIN_DIR);
 };
 
-const buildObjectKey = (originalName) => {
-  const extension = originalName.split(".").pop() || "jpg";
-  return `receipts/${randomUUID()}.${extension}`;
+const buildFileName = (originalName) => {
+  const extension = path.extname(originalName) || ".jpg";
+  return `${randomUUID()}${extension}`;
 };
 
-const buildPublicUri = (key) => {
-  return `${R2_PUBLIC_BASE_URL}/${key}`;
+const ensureImageDir = async () => {
+  const dir = resolveImageDir();
+  await mkdir(dir, { recursive: true });
+  return dir;
 };
 
-const uploadImage = async (file) => {
-  const key = buildObjectKey(file.originalname);
+const saveImage = async (file) => {
+  const dir = await ensureImageDir();
+  const fileName = buildFileName(file.originalname);
+  const filePath = path.join(dir, fileName);
 
-  const client = getS3Client();
+  await writeFile(filePath, file.buffer);
 
-  await client.send(
-    new PutObjectCommand({
-      Bucket: R2_BUCKET,
-      Key: key,
-      Body: file.buffer,
-      ContentType: file.mimetype,
-    })
-  );
-
-  return buildPublicUri(key);
+  return `/images/${fileName}`;
 };
 
-export { uploadImage };
+export { saveImage };
